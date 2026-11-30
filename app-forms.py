@@ -37,6 +37,7 @@ class CadastroClientes:
         acoes.grid(row=3, column=0, columnspan=2, pady=(14, 0))
         ttk.Button(acoes, text="Salvar", command=self.salvar).pack(side="left", padx=4)
         ttk.Button(acoes, text="Limpar", command=self.limpar).pack(side="left", padx=4)
+        ttk.Button(acoes, text="Visualizar Clientes", command=self.visualizar).pack(side="left", padx=4)
         janela.protocol("WM_DELETE_WINDOW", self.encerrar)
         self.entradas[0].focus_set()
 
@@ -63,6 +64,35 @@ class CadastroClientes:
         for valor in self.campos.values():
             valor.set("")
         self.entradas[0].focus_set()
+
+    def visualizar(self):
+        try:
+            registros = self.conexao.execute(
+                "SELECT id, nome, email, telefone FROM clientes ORDER BY nome, id"
+            ).fetchall()
+        except sqlite3.Error as erro:
+            messagebox.showerror("Falha na consulta", str(erro), parent=self.janela)
+            return
+
+        consulta = tk.Toplevel(self.janela)
+        consulta.title("Consulta de Clientes")
+        consulta.geometry("760x320")
+        quadro = ttk.Frame(consulta, padding=12)
+        quadro.pack(fill="both", expand=True)
+
+        colunas = ("id", "nome", "email", "telefone")
+        tabela = ttk.Treeview(quadro, columns=colunas, show="headings")
+        for coluna, titulo, largura in (("id", "ID", 50), ("nome", "Nome", 200),
+                                       ("email", "E-mail", 250), ("telefone", "Telefone", 160)):
+            tabela.heading(coluna, text=titulo)
+            tabela.column(coluna, width=largura, anchor="w")
+
+        rolagem = ttk.Scrollbar(quadro, orient="vertical", command=tabela.yview)
+        tabela.configure(yscrollcommand=rolagem.set)
+        rolagem.pack(side="right", fill="y")
+        tabela.pack(side="left", fill="both", expand=True)
+        for registro in registros:
+            tabela.insert("", "end", values=registro)
 
     def encerrar(self):
         self.conexao.close()
